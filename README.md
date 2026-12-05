@@ -299,10 +299,27 @@ npm run dev            # http://localhost:9022
 | `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | client | Midtrans Snap client key (food payment) |
 | `NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION` | client | `true` to load the production Snap script |
 | `NEXT_PUBLIC_API_UPLOAD_IMAGE` / `NEXT_PUBLIC_KEY_IMAGE_ACCESS` | client | Image upload endpoint and access key |
+| `NEXT_PUBLIC_META_PIXEL_ID` | client | Meta Pixel / dataset ID (`Hotel`). Empty = Pixel not loaded |
+| `NEXT_PUBLIC_META_SEND_ATTRIBUTION` | client | `true` to send `metaAttribution` (fbp, fbc, fbclid, utm_*) with `POST /booking`. Enable only after the BE DTO accepts it |
 
 > `NEXT_PUBLIC_*` values are inlined at **build time**. Changing them requires a rebuild, not just a restart.
 
 Payment gateway secrets (Midtrans, Duit, PayPal), database, queue, and storage credentials belong to the BE, not this repo.
+
+### Meta Pixel tracking
+
+| Event | Where | Code |
+|---|---|---|
+| `PageView` | every page, including client-side route changes | `src/components/organisms/analytics/MetaPixel.tsx` |
+| `ViewContent` | room detail page (`/hotel/...` room) | `src/components/organisms/analytics/MetaViewContent.tsx` |
+| `InitiateCheckout` | `/reservation`, once after the price loads (IDR) | `src/components/pages/(publicPage)/reservation/index.tsx` |
+| `Purchase` | booking detail `/reservation/<code>` when it turns paid (all payment methods end here). Once per booking: `eventID` = booking code, `localStorage` guard, skipped if paid more than 24h ago | `src/components/pages/(publicPage)/reservation/detail/index.tsx` |
+
+Landing `fbclid` / `utm_*` are stored in the `mbs_attr` cookie (90 days). `getMetaAttribution()` in `src/libs/metaPixel.ts` collects `_fbp`, `_fbc` and those values for the booking request. The CAPI token belongs to the BE; never put it in this repo.
+
+**Test:** in Events Manager open dataset **Hotel** → **Test events**, enter the site URL, then check that `PageView`, `ViewContent`, `InitiateCheckout` and, after a sandbox payment, `Purchase` (with `value` and `IDR`) arrive.
+
+> Browser `Purchase` is only sent if the guest has the booking page open after paying, and ad blockers can stop it. For full coverage add a server `Purchase` via Conversions API in the BE with the same `event_id` (booking code). The Meta Pixel Helper Chrome extension also shows each event.
 
 ## 🧪 Testing
 

@@ -9,6 +9,7 @@ import { Payment, type bookingDetailState } from '@/src/models/bookings/detail'
 import { usePaymentStatus } from '@/src/hooks/custom/payment/usePaymentStatus'
 import { useTranslation } from 'react-i18next'
 import { DPAY_SANDBOX_SIMULATOR_URL } from '@/src/constans/payment'
+import { trackPurchaseOnce } from '@/src/libs/metaPixel'
 
 function formatExpiry(dateStr: string) {
     return new Date(dateStr).toLocaleString('id-ID', {
@@ -270,6 +271,30 @@ function PaidView({ booking }: { booking: bookingDetailState }) {
     const { t } = useTranslation()
     const router = useRouter()
     const paidAt = booking.payment?.paidAt as string | null | undefined
+
+    // Meta Purchase: semua alur bayar (VA, QRIS, PayPal, SGT, credit) berakhir di halaman ini.
+    // Pixel bisa belum ter-load saat render pertama → coba ulang sebentar.
+    useEffect(() => {
+        const send = () => trackPurchaseOnce({
+            bookingCode: booking.bookingCode,
+            value: booking.totalAmount,
+            paidAt,
+            createdAt: booking.createdAt,
+            contentIds: [...new Set((booking.items ?? []).map((i) => i.roomTypeId))],
+            contentName: booking.items?.[0]?.roomType?.translations?.[0]?.name,
+            numItems: booking.items?.length,
+        })
+        if (typeof window.fbq === 'function') return send()
+        let tries = 0
+        const timer = setInterval(() => {
+            tries += 1
+            if (typeof window.fbq === 'function' || tries >= 10) {
+                clearInterval(timer)
+                send()
+            }
+        }, 500)
+        return () => clearInterval(timer)
+    }, [booking.bookingCode])
 
     return (
         <div className="w-full max-w-lg mx-auto px-4 py-10 md:py-16">

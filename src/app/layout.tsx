@@ -11,6 +11,7 @@ import { cookies } from "next/headers";
 import { LANGUAGE_COOKIE, toSupportedLang } from "../utils/languageCookie";
 import { CURRENCY_COOKIE, resolveCurrency } from "../utils/currencyCookie";
 import CurrencyProvider from "../components/organisms/providers/CurrencyProvider";
+import MetaPixel from "../components/organisms/analytics/MetaPixel";
 
 // Kode bahasa aplikasi → atribut lang HTML
 const HTML_LANG: Record<string, string> = { idn: "id", eng: "en", jpn: "ja", chn: "zh" };
@@ -62,6 +63,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${saira.className} antialiased`}
       >
+        <MetaPixel />
         <I18nProvider lang={lang}>
           <CurrencyProvider currency={currency}>
             <Providers>

@@ -1,9 +1,13 @@
+import type { MetaAttribution } from '@/src/libs/metaPixel'
+
 export interface BookingPayload {
   siteCode: string
   checkInDate: string
   checkOutDate: string
   paymentMethod: string
   senderWallet?: string
+  // Atribusi Meta (fbp, fbc, utm) untuk Purchase via Conversions API di BE
+  metaAttribution?: MetaAttribution
   contact: {
     fullName: string
     phone: string

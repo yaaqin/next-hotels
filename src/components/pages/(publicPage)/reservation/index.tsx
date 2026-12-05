@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { signIn } from 'next-auth/react'
 import {
   Building01Icon,
@@ -30,6 +30,11 @@ import { usePriceTagConfig } from '@/src/hooks/usePriceTagConfig'
 import { PaymentCurrencyModal } from '@/src/components/organisms/reservation/PaymentCurrencyModal'
 import type { DisplayPricing } from '@/src/models/public/currency'
 import { QRIS_PROVIDERS, type QrisProvider } from '@/src/constans/payment'
+import { getMetaAttribution, trackPixel } from '@/src/libs/metaPixel'
+
+// Kirim fbp/fbc/utm ke BE saat booking. Nyalakan setelah DTO booking di BE menerima
+// field `metaAttribution` (ValidationPipe forbidNonWhitelisted akan menolak field asing).
+const SEND_META_ATTRIBUTION = process.env.NEXT_PUBLIC_META_SEND_ATTRIBUTION === 'true'
 
 type PaymentMethod = 'va_bca' | 'va_bni' | 'va_bri' | 'va_mandiri' | 'va_dpay' | 'qris' | 'sgt' | 'credit' | 'paypal'
 type PaymentCategory = 'va' | 'qris' | 'paypal' | 'sgt' | 'credit'
@@ -502,6 +507,21 @@ function ReservationForm() {
   const totalIdr = pricedRooms.reduce((sum, r) => sum + (r.pricing?.totalPrice ?? 0), 0)
   const totalDisplay = sumDisplay(pricedRooms.map((r) => r.pricing?.display))
 
+  // Meta InitiateCheckout: sekali per kunjungan halaman, setelah harga pertama termuat
+  const checkoutTracked = useRef(false)
+  useEffect(() => {
+    if (checkoutTracked.current || !hasPricing || !displayRoom) return
+    checkoutTracked.current = true
+    trackPixel('InitiateCheckout', {
+      value: totalIdr,
+      currency: 'IDR',
+      content_type: 'product',
+      content_ids: [roomTypeId],
+      content_name: displayRoom.roomType.name,
+      num_items: displayRoom.pricing.nights,
+    })
+  }, [hasPricing, totalIdr])
+
   const [paymentCategory, setPaymentCategory] = useState<PaymentCategory | null>(null)
   const [selectedVA, setSelectedVA] = useState<PaymentMethod | null>(null)
   const [vaOpen, setVaOpen] = useState(false)
@@ -597,12 +617,14 @@ function ReservationForm() {
     const { items: _storeItems, ...rest } = payload
     // Kirim kamar yang dipilih & masih kosong saat ini, bukan sisa isi store
     const items = selectedRooms.map((room) => ({ roomId: room.id, roomTypeId }))
+    const attribution = SEND_META_ATTRIBUTION ? { metaAttribution: getMetaAttribution() } : {}
 
     // ── Credit path ──────────────────────────────────────────────────────────
     if (paymentCategory === 'credit') {
       mutate(
         {
           ...rest,
+          ...attribution,
           items,
           paymentMethod: 'credit',
         } as BookingPayload,
@@ -645,6 +667,7 @@ function ReservationForm() {
     mutate(
       {
         ...rest,
+        ...attribution,
         items,
         senderWallet: sgtWalletAddress ?? undefined,
       } as BookingPayload,

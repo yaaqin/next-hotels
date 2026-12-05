@@ -20,6 +20,7 @@ import {
   resolveRoomListing,
   searchRoomListing,
 } from '@/src/services/roomListing'
+import MetaViewContent from '@/src/components/organisms/analytics/MetaViewContent'
 import PreferenceSync from '@/src/components/organisms/roomListing/PreferenceSync'
 import { LANG_LOCALE } from '@/src/utils/currencyCookie'
 import { getServerT } from '@/src/i18n/server'
@@ -115,6 +116,11 @@ export default async function HotelListingPage(props: PageProps) {
     return (
       <>
         <PreferenceSync serverLang={lang} serverCurrency={currency} />
+        <MetaViewContent
+          contentId={room.id}
+          contentName={`${typeName} ${room.number}`}
+          value={room.pricing?.totalPrice}
+        />
         <JsonLd data={breadcrumbJsonLd(resolved.breadcrumb)} />
         <JsonLd data={hotelRoomJsonLd(room, resolved)} />
         <RoomDetailView
