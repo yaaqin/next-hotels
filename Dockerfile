@@ -11,6 +11,12 @@ RUN npm ci
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# NEXT_PUBLIC_* ditanam ke bundle saat build, jadi harus ada di tahap ini
+# (dikirim dari docker-compose build.args, yang membaca .env server)
+ARG NEXT_PUBLIC_META_PIXEL_ID
+ARG NEXT_PUBLIC_META_SEND_ATTRIBUTION=false
+ENV NEXT_PUBLIC_META_PIXEL_ID=$NEXT_PUBLIC_META_PIXEL_ID \
+    NEXT_PUBLIC_META_SEND_ATTRIBUTION=$NEXT_PUBLIC_META_SEND_ATTRIBUTION
 RUN npm run build
 
 # ---- Runner ----

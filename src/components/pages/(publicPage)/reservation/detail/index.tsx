@@ -272,10 +272,9 @@ function PaidView({ booking }: { booking: bookingDetailState }) {
     const router = useRouter()
     const paidAt = booking.payment?.paidAt as string | null | undefined
 
-    // Meta Purchase: semua alur bayar (VA, QRIS, PayPal, SGT, credit) berakhir di halaman ini.
-    // Pixel bisa belum ter-load saat render pertama → coba ulang sebentar.
+    // Meta Purchase: semua alur bayar (VA, QRIS, PayPal, SGT, credit) berakhir di halaman ini
     useEffect(() => {
-        const send = () => trackPurchaseOnce({
+        trackPurchaseOnce({
             bookingCode: booking.bookingCode,
             value: booking.totalAmount,
             paidAt,
@@ -284,16 +283,6 @@ function PaidView({ booking }: { booking: bookingDetailState }) {
             contentName: booking.items?.[0]?.roomType?.translations?.[0]?.name,
             numItems: booking.items?.length,
         })
-        if (typeof window.fbq === 'function') return send()
-        let tries = 0
-        const timer = setInterval(() => {
-            tries += 1
-            if (typeof window.fbq === 'function' || tries >= 10) {
-                clearInterval(timer)
-                send()
-            }
-        }, 500)
-        return () => clearInterval(timer)
     }, [booking.bookingCode])
 
     return (

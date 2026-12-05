@@ -1,6 +1,5 @@
-// Meta Pixel (browser). Purchase TIDAK dikirim dari sini: itu tugas BE (Conversions API)
-// dari webhook pembayaran. File ini cuma PageView / ViewContent / InitiateCheckout
-// dan pengumpulan data atribusi (fbp, fbc, fbclid, utm_*) untuk dikirim saat booking.
+// Meta Pixel (browser): PageView / ViewContent / InitiateCheckout / Purchase,
+// plus pengumpulan data atribusi (fbp, fbc, fbclid, utm_*) untuk dikirim saat booking.
 
 declare global {
   interface Window {
@@ -13,11 +12,32 @@ export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID
 
 export type PixelEvent = 'PageView' | 'ViewContent' | 'InitiateCheckout' | 'Purchase'
 
-// No-op kalau Pixel tidak dipasang (env kosong) atau diblokir adblock
+const READY_POLL_MS = 250
+const READY_TIMEOUT_MS = 10_000
+
+// Base code Pixel (next/script afterInteractive) bisa jalan SETELAH effect komponen
+// halaman, mis. saat halaman kamar / reservasi dibuka langsung. Tunggu sampai fbq ada
+// (fbq sudah init saat itu, karena base code membuat fbq dan memanggil init bersamaan).
+// Menyerah setelah 10 detik: Pixel tidak dipasang (env kosong) atau diblokir adblock.
+function whenPixelReady(run: () => void) {
+  if (typeof window === 'undefined' || !META_PIXEL_ID) return
+  if (typeof window.fbq === 'function') return run()
+  const startedAt = Date.now()
+  const timer = setInterval(() => {
+    if (typeof window.fbq === 'function') {
+      clearInterval(timer)
+      run()
+    } else if (Date.now() - startedAt > READY_TIMEOUT_MS) {
+      clearInterval(timer)
+    }
+  }, READY_POLL_MS)
+}
+
 export function trackPixel(event: PixelEvent, params?: Record<string, unknown>, eventId?: string) {
-  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
-  if (eventId) window.fbq('track', event, params ?? {}, { eventID: eventId })
-  else window.fbq('track', event, params ?? {})
+  whenPixelReady(() => {
+    if (eventId) window.fbq!('track', event, params ?? {}, { eventID: eventId })
+    else window.fbq!('track', event, params ?? {})
+  })
 }
 
 // ─── Atribusi ────────────────────────────────────────────────────────────────
@@ -130,7 +150,10 @@ function readSent(): string[] {
 // Sekali per booking per browser. eventID = bookingCode, jadi Meta juga membuang
 // duplikat dari browser lain / tab lain (dan nanti dari CAPI kalau ditambah di BE).
 export function trackPurchaseOnce(input: PurchaseInput) {
-  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
+  whenPixelReady(() => sendPurchaseOnce(input))
+}
+
+function sendPurchaseOnce(input: PurchaseInput) {
   if (!input.bookingCode || !(input.value > 0)) return
 
   const paidTime = Date.parse(input.paidAt ?? input.createdAt ?? '')
