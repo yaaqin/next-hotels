@@ -1,0 +1,35 @@
+# deps & build output (dibangun ulang di dalam container)
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+
+# vcs & tooling
+.git
+.gitignore
+.blackboxcli
+.DS_Store
+.vercel
+
+# testing (nggak dibutuhin buat build produksi)
+cypress
+cypress.config.ts
+cypress.env.json
+e2e
+playwright.config.ts
+coverage
+
+# docker/ci & docs
+Dockerfile
+.dockerignore
+docker-compose.yml
+Jenkinsfile
+README.md
+chatbot.md
+
+# logs
+npm-debug.log*
+
+# CATATAN: .env SENGAJA tidak di-ignore — NEXT_PUBLIC_* dibaca dari .env saat `next build`

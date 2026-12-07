@@ -14,14 +14,14 @@ pipeline {
         echo "Pull latest code"
         git pull origin main
 
-        echo "Stop old container"
-        docker compose down || true
-
-        echo "Build image"
+        echo "Build image (container lama tetap jalan selama build)"
         docker compose build
 
-        echo "Start container"
-        docker compose up -d
+        echo "Swap ke container baru"
+        docker compose up -d --remove-orphans
+
+        echo "Bersihin image lama"
+        docker image prune -f
         '''
       }
     }
