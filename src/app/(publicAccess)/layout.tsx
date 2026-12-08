@@ -1,6 +1,7 @@
 import ChatWidget from '@/src/components/organisms/layouts/chatWinget'
 import IdleRobotHelper from '@/src/components/organisms/layouts/robotHelper'
 import { Suspense } from 'react'
+import GoogleAnalytics from '@/src/components/organisms/analytics/GoogleAnalytics'
 
 function PageSkeleton() {
   return (
@@ -21,6 +22,7 @@ export default function PublicAccessLayout({
 }>) {
   return (
     <>
+      <GoogleAnalytics />
       <section className="flex flex-col min-h-screen">
         <main className="flex-1">
           <Suspense fallback={<PageSkeleton />}>

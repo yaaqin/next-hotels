@@ -299,12 +299,28 @@ npm run dev            # http://localhost:9022
 | `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` | client | Midtrans Snap client key (food payment) |
 | `NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION` | client | `true` to load the production Snap script |
 | `NEXT_PUBLIC_API_UPLOAD_IMAGE` / `NEXT_PUBLIC_KEY_IMAGE_ACCESS` | client | Image upload endpoint and access key |
+| `NEXT_PUBLIC_GA4_ID` | client | Google Analytics 4 Measurement ID (`G-XXXXXXX`). Empty = GA4 not loaded |
 | `NEXT_PUBLIC_META_PIXEL_ID` | client | Meta Pixel / dataset ID (`Hotel`). Empty = Pixel not loaded |
 | `NEXT_PUBLIC_META_SEND_ATTRIBUTION` | client | `true` to send `metaAttribution` (fbp, fbc, fbclid, utm_*) with `POST /booking`. Enable only after the BE DTO accepts it |
 
 > `NEXT_PUBLIC_*` values are inlined at **build time**. Changing them requires a rebuild, not just a restart.
 
 Payment gateway secrets (Midtrans, Duit, PayPal), database, queue, and storage credentials belong to the BE, not this repo.
+
+### Google Analytics 4 tracking
+
+Loaded with gtag.js (no GTM) from the public layout `src/app/(publicAccess)/layout.tsx`, so admin pages are not tracked. Helpers in `src/libs/ga4.ts`.
+
+| Event | Where | Code |
+|---|---|---|
+| `page_view` | every public page; route changes counted by GA4 Enhanced Measurement (browser history events, on by default) | `src/components/organisms/analytics/GoogleAnalytics.tsx` |
+| `view_item` | room detail page | `src/components/organisms/analytics/GaViewItem.tsx` |
+| `begin_checkout` | `/reservation`, once after the price loads (IDR) | `src/components/pages/(publicPage)/reservation/index.tsx` |
+| `purchase` | booking detail `/reservation/<code>` when paid. `transaction_id` = booking code, `localStorage` guard, skipped if paid more than 24h ago | `src/components/pages/(publicPage)/reservation/detail/index.tsx` |
+
+Items use `item_id` = roomTypeId, `item_brand` = siteCode, `price` = IDR per night, `quantity` = nights. Never send email, phone, name or userId to GA4.
+
+**Test:** GA4 → Admin → DebugView (open the site with the Google Analytics Debugger extension), or Reports → Realtime. Revenue shows in Reports → Monetization → Ecommerce purchases.
 
 ### Meta Pixel tracking
 

@@ -31,6 +31,7 @@ import { PaymentCurrencyModal } from '@/src/components/organisms/reservation/Pay
 import type { DisplayPricing } from '@/src/models/public/currency'
 import { QRIS_PROVIDERS, type QrisProvider } from '@/src/constans/payment'
 import { getMetaAttribution, trackPixel } from '@/src/libs/metaPixel'
+import { trackGa } from '@/src/libs/ga4'
 
 // Kirim fbp/fbc/utm ke BE saat booking. Nyalakan setelah DTO booking di BE menerima
 // field `metaAttribution` (ValidationPipe forbidNonWhitelisted akan menolak field asing).
@@ -519,6 +520,18 @@ function ReservationForm() {
       content_ids: [roomTypeId],
       content_name: displayRoom.roomType.name,
       num_items: displayRoom.pricing.nights,
+    })
+    trackGa('begin_checkout', {
+      currency: 'IDR',
+      value: totalIdr,
+      items: pricedRooms.map((r) => ({
+        item_id: roomTypeId,
+        item_name: r.roomType.name,
+        item_brand: payload.siteCode,
+        item_variant: r.id,
+        price: r.pricing?.price,
+        quantity: r.pricing?.nights,
+      })),
     })
   }, [hasPricing, totalIdr])
 

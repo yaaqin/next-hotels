@@ -10,6 +10,7 @@ import { usePaymentStatus } from '@/src/hooks/custom/payment/usePaymentStatus'
 import { useTranslation } from 'react-i18next'
 import { DPAY_SANDBOX_SIMULATOR_URL } from '@/src/constans/payment'
 import { trackPurchaseOnce } from '@/src/libs/metaPixel'
+import { trackGaPurchaseOnce } from '@/src/libs/ga4'
 
 function formatExpiry(dateStr: string) {
     return new Date(dateStr).toLocaleString('id-ID', {
@@ -282,6 +283,20 @@ function PaidView({ booking }: { booking: bookingDetailState }) {
             contentIds: [...new Set((booking.items ?? []).map((i) => i.roomTypeId))],
             contentName: booking.items?.[0]?.roomType?.translations?.[0]?.name,
             numItems: booking.items?.length,
+        })
+        trackGaPurchaseOnce({
+            bookingCode: booking.bookingCode,
+            value: booking.totalAmount,
+            paidAt,
+            createdAt: booking.createdAt,
+            items: (booking.items ?? []).map((i) => ({
+                item_id: i.roomTypeId,
+                item_name: i.roomType?.translations?.[0]?.name,
+                item_brand: booking.siteCode,
+                item_variant: i.roomId,
+                price: i.pricePerNight,
+                quantity: i.nights,
+            })),
         })
     }, [booking.bookingCode])
 

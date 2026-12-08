@@ -21,11 +21,13 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # NEXT_PUBLIC_* ditanam ke bundle saat build. Sebagian besar dibaca dari .env
-# (ikut ter-copy di atas); dua ini bisa di-override lewat docker-compose build.args.
+# (ikut ter-copy di atas); yang di bawah ini bisa di-override lewat docker-compose build.args.
 ARG NEXT_PUBLIC_META_PIXEL_ID
 ARG NEXT_PUBLIC_META_SEND_ATTRIBUTION=false
+ARG NEXT_PUBLIC_GA4_ID
 ENV NEXT_PUBLIC_META_PIXEL_ID=$NEXT_PUBLIC_META_PIXEL_ID \
-    NEXT_PUBLIC_META_SEND_ATTRIBUTION=$NEXT_PUBLIC_META_SEND_ATTRIBUTION
+    NEXT_PUBLIC_META_SEND_ATTRIBUTION=$NEXT_PUBLIC_META_SEND_ATTRIBUTION \
+    NEXT_PUBLIC_GA4_ID=$NEXT_PUBLIC_GA4_ID
 # .next/cache dipertahankan antar build -> compile incremental
 RUN --mount=type=cache,target=/app/.next/cache \
     npm run build

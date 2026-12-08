@@ -21,6 +21,7 @@ import {
   searchRoomListing,
 } from '@/src/services/roomListing'
 import MetaViewContent from '@/src/components/organisms/analytics/MetaViewContent'
+import GaViewItem from '@/src/components/organisms/analytics/GaViewItem'
 import PreferenceSync from '@/src/components/organisms/roomListing/PreferenceSync'
 import { LANG_LOCALE } from '@/src/utils/currencyCookie'
 import { getServerT } from '@/src/i18n/server'
@@ -119,6 +120,24 @@ export default async function HotelListingPage(props: PageProps) {
         <MetaViewContent
           contentId={room.id}
           contentName={`${typeName} ${room.number}`}
+          value={room.pricing?.totalPrice}
+        />
+        <GaViewItem
+          item={{
+            item_id: room.roomType.id,
+            item_name: typeName,
+            item_brand: room.siteCode,
+            item_variant: room.number,
+            ...(room.pricing
+              ? {
+                  price: room.pricing.pricePerNight,
+                  quantity: room.pricing.nights,
+                  ...(room.pricing.isDiscounted && room.pricing.originalPrice
+                    ? { discount: room.pricing.originalPrice - room.pricing.pricePerNight }
+                    : {}),
+                }
+              : {}),
+          }}
           value={room.pricing?.totalPrice}
         />
         <JsonLd data={breadcrumbJsonLd(resolved.breadcrumb)} />
